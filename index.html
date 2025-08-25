@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Suite Salud — v7</title>
+  <link rel="stylesheet" href="./app.css">
+  <link rel="stylesheet" href="./ia.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" id="brandLogo">RX</div>
+    <div>
+      <h1>Suite Salud — v7</h1>
+      <p>Tabs con emojis · Persistencia localStorage</p>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn" onclick="SS_IA.show()">Consultar con IA</button>
+    <button class="btn ghost" onclick="toggleMenu()">Menú</button>
+  </div>
+</header>
+
+<nav class="cards" id="menuCards">
+  <button class="card" onclick="goto('resumen')">
+    <div class="ic">🏠</div><div>
+    <div class="tx">Resumen</div><small>Inicio</small></div>
+  </button>
+  <button class="card" onclick="goto('farmacia')">
+    <div class="ic">💊</div><div>
+    <div class="tx">Farmacia</div><small>Abrir</small></div>
+  </button>
+  <button class="card" onclick="goto('consultorio')">
+    <div class="ic">🩺</div><div>
+    <div class="tx">Consultorio</div><small>Abrir</small></div>
+  </button>
+  <button class="card" onclick="goto('laboratorio')">
+    <div class="ic">🧪</div><div>
+    <div class="tx">Laboratorio</div><small>Abrir</small></div>
+  </button>
+  <button class="card" onclick="goto('config')">
+    <div class="ic">⚙️</div><div>
+    <div class="tx">Configuración</div><small>Abrir</small></div>
+  </button>
+</nav>
+
+<main id="app" class="wrap">
+  <div class="status" id="status">Estado: <b>OK</b> → <span id="scope">resumen</span></div>
+
+  <!-- ===== Resumen ===== -->
+  <section class="view active" id="view-resumen">
+    <div class="grid cols-2">
+      <div class="card flat">
+        <h2>Resumen</h2>
+        <div class="grid cols-3">
+          <div class="kpi"><div>Ventas acumuladas</div><b id="kpi-ventas">$0.00</b></div>
+          <div class="kpi"><div>Tickets</div><b id="kpi-tickets">0</b></div>
+          <div class="kpi"><div>Productos en inventario</div><b id="kpi-productos">0</b></div>
+        </div>
+        <h3>Tickets recientes</h3>
+        <table id="tabla-recientes"><thead><tr><th>Folio</th><th>Fecha</th><th>Total</th><th></th></tr></thead><tbody></tbody></table>
+      </div>
+      <div class="card flat">
+        <h2>Atajos</h2>
+        <p>Usa Inventario para cargar productos. El ticket imprime a 58mm.</p>
+        <div id="atajos-resumen" class="atajos"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Farmacia ===== -->
+  <section class="view" id="view-farmacia">
+    <div class="subtabs" id="tabs-farma">
+      <button data-tab="ventas" class="active">🧾 Ventas</button>
+      <button data-tab="inventario">📦 Inventario</button>
+      <button data-tab="clientes">👤 Clientes</button>
+      <button data-tab="recetas">💊 Recetas</button>
+      <button data-tab="reportes">📈 Reportes</button>
+      <button data-tab="proveedores">🤝 Proveedores</button>
+      <button data-tab="historial">🧾 Historial</button>
+    </div>
+
+    <div class="tab-body active" data-body="ventas">
+      <div class="grid cols-2">
+        <div class="card">
+          <h2>Ventas</h2>
+          <div class="toolbar">
+            <input id="buscar" placeholder="🔎 Escanea o busca SKU / nombre…" oninput="buscarSugerencias(this.value)" />
+            <span class="badge">Folio: <span id="folio-num">0001</span></span>
+          </div>
+          <div id="sugerencias" class="dropdown" style="display:none"></div>
+          <table id="tabla-carrito">
+            <thead><tr><th>SKU</th><th>Producto</th><th>Cant.</th><th>Precio</th><th>IVA</th><th>Importe</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="toolbar totals">
+            <select id="pago"><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option></select>
+            <input id="descuento" type="number" min="0" max="100" step="0.1" placeholder="Descuento % (opcional)" oninput="renderCarrito()"/>
+            <span class="badge" id="subtotal">Subtotal: $0.00</span>
+            <span class="badge" id="impuestos">Impuestos: $0.00</span>
+            <span class="badge" id="descuentoBadge" style="display:none">Descuento</span>
+            <span class="badge" id="total">Total: $0.00</span>
+            <button class="btn" onclick="cobrar()">Cobrar</button>
+            <button class="btn ghost" onclick="vaciarCarrito()">Vaciar carrito</button>
+          </div>
+          <div class="leyenda" id="iva-leyenda" style="display:none">Incluye IVA donde aplica.</div>
+        </div>
+        <div class="card">
+          <h3>Atajos</h3>
+          <div class="atajos" id="atajos"></div>
+          <div class="muted">El stock baja al cobrar. Ticket 58mm.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-body" data-body="inventario">
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>Producto</h3>
+          <div class="grid">
+            <input id="inv-sku" placeholder="SKU*">
+            <input id="inv-nombre" placeholder="Nombre*">
+            <input id="inv-precio" type="number" step="0.01" placeholder="Precio venta*">
+            <select id="inv-iva">
+              <option value="">IVA — opcional</option>
+              <option value="16">16%</option>
+              <option value="8">8%</option>
+              <option value="0">0%</option>
+            </select>
+            <input id="inv-stock" type="number" placeholder="Stock*">
+            <input id="inv-lote" placeholder="Lote">
+            <input id="inv-cad" type="date" placeholder="Caducidad">
+            <div class="toolbar">
+              <button class="btn" onclick="guardarProducto()">Guardar</button>
+              <button class="btn ghost" onclick="limpiarProducto()">Limpiar</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Listado</h3>
+          <div class="toolbar">
+            <input placeholder="Buscar producto…" oninput="filtrarInventario(this.value)"/>
+            <button class="btn ghost" onclick="exportarInventarioCSV()">Exportar CSV</button>
+            <button class="btn" onclick="importarInventarioCSV()">Importar CSV</button>
+          </div>
+          <table id="tabla-inv"><thead><tr><th>SKU</th><th>Producto</th><th>Stock</th><th>Precio</th><th>Lote</th><th>Caducidad</th><th></th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-body" data-body="clientes">
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>Ficha de cliente</h3>
+          <div class="grid">
+            <input id="cli-nombre" placeholder="Nombre*">
+            <input id="cli-tel" placeholder="Teléfono">
+            <input id="cli-correo" placeholder="Correo">
+            <div class="toolbar">
+              <button class="btn" onclick="guardarCliente()">Guardar</button>
+              <button class="btn ghost" onclick="limpiarCliente()">Limpiar</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Listado</h3>
+          <div class="toolbar"><input placeholder="Buscar cliente…" oninput="filtrarClientes(this.value)"></div>
+          <table id="tabla-cli"><thead><tr><th>Nombre</th><th>Teléfono</th><th>Correo</th><th>Compras</th><th></th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-body" data-body="recetas">
+      <div class="card">
+        <h3>Recetas (archivos)</h3>
+        <div class="toolbar">
+          <input type="file" id="rec-file" onchange="cargarReceta()">
+          <input id="rec-cliente" placeholder="Cliente">
+          <button class="btn" onclick="guardarReceta()">Guardar</button>
+          <button class="btn ghost" onclick="exportarRecetasCSV()">Exportar CSV</button>
+        </div>
+        <table id="tabla-rec"><thead><tr><th>Vista</th><th>Archivo</th><th>Cliente</th><th>Fecha</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+
+    <div class="tab-body" data-body="reportes">
+      <div class="card">
+        <h3>Reportes</h3>
+        <div class="toolbar">
+          <select id="rango"><option>Hoy</option><option>Últimos 7 días</option><option>Mes actual</option></select>
+          <button class="btn" onclick="generarInforme()">Generar</button>
+          <button class="btn ghost" onclick="exportarVentasCSV()">Exportar ventas</button>
+        </div>
+        <div id="informe" class="grid cols-3"></div>
+      </div>
+    </div>
+
+    <div class="tab-body" data-body="proveedores">
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>Proveedor</h3>
+          <div class="grid">
+            <input id="prov-nombre" placeholder="Nombre proveedor*">
+            <input id="prov-contacto" placeholder="Contacto">
+            <input id="prov-tel" placeholder="Teléfono">
+            <div class="toolbar">
+              <button class="btn" onclick="guardarProveedor()">Guardar</button>
+              <button class="btn ghost" onclick="limpiarProveedor()">Limpiar</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Pedidos</h3>
+          <div class="toolbar">
+            <button class="btn" onclick="nuevoPedido()">Nuevo pedido</button>
+            <select id="ped-estatus-filtro" onchange="pintarPedidos()">
+              <option value="">Todos</option><option>Pendiente</option><option>En proceso</option><option>Recibido</option><option>Cancelado</option>
+            </select>
+          </div>
+          <table id="tabla-ped"><thead><tr><th>Folio</th><th>Proveedor</th><th>Fecha</th><th>Estatus</th><th></th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-body" data-body="historial">
+      <div class="card">
+        <h3>Historial de tickets</h3>
+        <table id="tabla-hist"><thead><tr><th>Folio</th><th>Fecha</th><th>Pago</th><th>Total</th><th></th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Consultorio ===== -->
+  <section class="view" id="view-consultorio">
+    <div class="subtabs">
+      <button data-tab="pacientes" class="active">👥 Pacientes</button>
+      <button data-tab="agenda">📅 Agenda</button>
+      <button data-tab="nota">📝 Nota clínica</button>
+    </div>
+
+    <div class="tab-body active" data-body="pacientes">
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>Paciente</h3>
+          <div class="grid">
+            <input id="pac-nombre" placeholder="Nombre*">
+            <input id="pac-telefono" placeholder="Teléfono">
+            <input id="pac-correo" placeholder="Correo">
+            <input id="pac-edad" type="number" placeholder="Edad">
+            <select id="pac-sexo"><option value="">Sexo</option><option>M</option><option>F</option></select>
+            <div class="toolbar"><button class="btn" onclick="guardarPaciente()">Guardar</button><button class="btn ghost" onclick="limpiarPaciente()">Limpiar</button></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Listado</h3>
+          <div class="toolbar"><input placeholder="Buscar…" oninput="filtrarPacientes(this.value)"><button class="btn ghost" onclick="exportarPacientesCSV()">Exportar CSV</button></div>
+          <table id="tabla-pac"><thead><tr><th>Nombre</th><th>Edad</th><th>Teléfono</th><th>Notas</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-body" data-body="agenda">
+      <div class="card">
+        <h3>Agenda</h3>
+        <div class="toolbar">
+          <input id="cita-fecha" type="date">
+          <input id="cita-hora" type="time">
+          <input id="cita-paciente" placeholder="Paciente">
+          <input id="cita-motivo" placeholder="Motivo">
+          <select id="cita-estatus"><option>Agendada</option><option>Atendido</option><option>No asistió</option></select>
+          <button class="btn" onclick="guardarCita()">Agregar</button>
+          <button class="btn ghost" onclick="limpiarCita()">Limpiar</button>
+        </div>
+        <table id="tabla-citas"><thead><tr><th>Fecha</th><th>Hora</th><th>Paciente</th><th>Motivo</th><th>Estatus</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+
+    <div class="tab-body" data-body="nota">
+      <div class="card">
+        <h3>Nota clínica</h3>
+        <div class="grid">
+          <div class="grid cols-2">
+            <select id="nc-paciente"></select>
+            <input id="nc-buscar" placeholder="Buscar paciente…" oninput="buscarPacienteNota(this.value)">
+          </div>
+          <input id="nc-motivo" placeholder="Motivo">
+          <div class="grid cols-2">
+            <input id="nc-ta" placeholder="TA (mmHg)">
+            <input id="nc-fc" placeholder="FC (lpm)">
+          </div>
+          <div class="grid cols-2">
+            <input id="nc-temp" placeholder="Temp (°C)">
+            <input id="nc-peso" placeholder="Peso (kg)">
+          </div>
+          <input id="nc-dx" placeholder="Diagnóstico">
+          <textarea id="nc-tx" placeholder="Tratamiento"></textarea>
+          <select id="nc-medico"></select>
+          <div class="toolbar"><button class="btn" onclick="guardarNota()">Guardar nota</button><button class="btn ghost" onclick="imprimirReceta()">Generar receta</button></div>
+        </div>
+        <table id="tabla-notas"><thead><tr><th>Fecha</th><th>Paciente</th><th>DX</th><th>TX</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Laboratorio ===== -->
+  <section class="view" id="view-laboratorio">
+    <div class="subtabs">
+      <button data-tab="ordenes" class="active">📄 Órdenes</button>
+      <button data-tab="toma">🧫 Toma de muestra</button>
+      <button data-tab="resultados">📊 Resultados</button>
+      <button data-tab="catalogo">📚 Catálogo</button>
+      <button data-tab="reportes">📈 Reportes</button>
+    </div>
+
+    <div class="tab-body active" data-body="ordenes">
+      <div class="card">
+        <h3>Nueva orden</h3>
+        <div class="grid">
+          <input id="lab-paciente" placeholder="Paciente*">
+          <input id="lab-medico" placeholder="Médico">
+          <select id="lab-prioridad"><option>Normal</option><option>Urgente</option></select>
+          <input id="lab-pruebas" placeholder="Pruebas (coma separadas)">
+          <textarea id="lab-observ" placeholder="Observaciones"></textarea>
+          <div class="toolbar"><button class="btn" onclick="crearOrden()">Crear orden</button><button class="btn ghost" onclick="limpiarOrden()">Limpiar</button></div>
+        </div>
+        <table id="tabla-ordenes"><thead><tr><th>Folio</th><th>Paciente</th><th>Pruebas</th><th>Estatus</th><th></th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+
+    <div class="tab-body" data-body="toma">
+      <div class="card">
+        <h3>Toma de muestra</h3>
+        <table id="tabla-toma"><thead><tr><th>Folio</th><th>Paciente</th><th>Pruebas</th><th>Estatus</th><th></th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+
+    <div class="tab-body" data-body="resultados">
+      <div class="card">
+        <h3>Resultados</h3>
+        <div class="toolbar">
+          <input id="res-folio" placeholder="Folio de orden">
+          <input type="file" id="res-archivo">
+          <button class="btn" onclick="adjuntarResultado()">Adjuntar</button>
+        </div>
+        <table id="tabla-resultados"><thead><tr><th>Folio</th><th>Archivo</th><th>Fecha</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+
+    <div class="tab-body" data-body="catalogo">
+      <div class="card">
+        <h3>Catálogo de pruebas</h3>
+        <div class="toolbar">
+          <input id="cat-nombre" placeholder="Nombre de prueba">
+          <input id="cat-precio" type="number" step="0.01" placeholder="Precio">
+          <button class="btn" onclick="agregarPrueba()">Agregar</button>
+          <button class="btn ghost" onclick="limpiarPrueba()">Limpiar</button>
+        </div>
+        <table id="tabla-catalogo"><thead><tr><th>Nombre</th><th>Precio</th><th></th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+
+    <div class="tab-body" data-body="reportes">
+      <div class="card">
+        <h3>Reportes de laboratorio</h3>
+        <div id="lab-informe" class="grid cols-3"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Configuración ===== -->
+  <section class="view" id="view-config">
+    <div class="subtabs">
+      <button data-tab="negocio" class="active">🏬 Negocio</button>
+      <button data-tab="medicos">👨‍⚕️ Médicos</button>
+      <button data-tab="receta">🧾 Plantilla Receta</button>
+      <button data-tab="datos">🧹 Datos (demo)</button>
+    </div>
+
+    <div class="tab-body active" data-body="negocio">
+      <div class="card">
+        <h3>Ticket / Encabezado</h3>
+        <div class="grid">
+          <input id="neg-nombre" placeholder="Nombre del negocio">
+          <input id="neg-direccion" placeholder="Dirección">
+          <input id="neg-telefono" placeholder="Teléfono">
+          <input id="neg-pie" placeholder="Mensaje al pie del ticket">
+          <div>
+            <label>Logotipo (PNG/JPG)</label>
+            <input type="file" id="neg-logo" onchange="cargarLogo()">
+          </div>
+          <div class="toolbar"><button class="btn" onclick="guardarConfig()">Guardar</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Backup</h3>
+        <div class="toolbar">
+          <button class="btn" onclick="exportBackup()">Exportar backup</button>
+          <button class="btn ghost" onclick="importBackup()">Importar backup</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-body" data-body="medicos">
+      <div class="card">
+        <h3>Médicos (para recetas)</h3>
+        <div class="toolbar">
+          <input id="med-nombre" placeholder="Nombre">
+          <input id="med-cedula" placeholder="Cédula">
+          <input id="med-especialidad" placeholder="Especialidad">
+          <input type="file" id="med-firma">
+          <button class="btn" onclick="agregarMedico()">Agregar</button>
+          <button class="btn ghost" onclick="limpiarMedico()">Limpiar</button>
+        </div>
+        <table id="tabla-medicos"><thead><tr><th>Nombre</th><th>Cédula</th><th>Especialidad</th><th>Firma</th><th></th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+
+    <div class="tab-body" data-body="receta">
+      <div class="card">
+        <h3>Plantilla de Receta</h3>
+        <div class="toolbar">
+          <input id="rec-color" type="color" value="#0f766e">
+          <label>Color principal</label>
+          <button class="btn" onclick="guardarPlantilla()">Guardar plantilla</button>
+        </div>
+        <p class="muted">La receta imprime vertical tipo media carta. Usa logo del negocio y datos del médico seleccionado.</p>
+      </div>
+    </div>
+
+    <div class="tab-body" data-body="datos">
+      <div class="card">
+        <h3>Datos demo</h3>
+        <div class="toolbar">
+          <button class="btn" onclick="cargarDemo()">Cargar demo</button>
+          <button class="btn ghost" onclick="resetDemo()">Reset</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="ia-panel" class="ia hidden">
+  <div class="ia-header">
+    <b>🤖 Consulta IA</b>
+    <div class="sp"></div>
+    <select id="ia-provider"><option value="chatgpt">ChatGPT (activo)</option><option value="gemini" disabled>Gemini (pronto)</option></select>
+    <button class="btn ghost" onclick="SS_IA.config()">Configurar</button>
+    <button class="btn" onclick="SS_IA.hide()">Cerrar</button>
+  </div>
+  <div class="ia-body" id="ia-chat"></div>
+  <div class="ia-quick">
+    <button onclick="SS_IA.quick('Haz una receta breve con dosis')">Receta breve</button>
+    <button onclick="SS_IA.quick('Escribe indicaciones para el paciente')">Indicaciones</button>
+    <button onclick="SS_IA.quick('Resume la siguiente nota clínica')">Resumen</button>
+  </div>
+  <div class="ia-input">
+    <textarea id="ia-input" placeholder="Escribe tu consulta…"></textarea>
+    <button class="btn" onclick="SS_IA.send()">Enviar</button>
+  </div>
+</div>
+
+<script src="./app.js"></script>
+<script src="./ia.js"></script>
+</body>
+</html>

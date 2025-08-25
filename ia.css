@@ -1,0 +1,14 @@
+
+.ia{position:fixed;inset:0;background:rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;z-index:100}
+.ia.hidden{display:none}
+.ia > .ia-header, .ia > .ia-body, .ia > .ia-input, .ia > .ia-quick{}
+.ia > div{background:white;border:1px solid #dbe5e3;border-radius:12px;box-shadow:0 6px 24px rgba(15,118,110,.12)}
+.ia-header{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid #eef3f2;width:800px;max-width:95vw}
+.ia-header .sp{flex:1}
+.ia-body{height:50vh;overflow:auto;width:800px;max-width:95vw;padding:12px}
+.ia-msg{margin:8px 0;padding:10px;border-radius:10px}
+.ia-msg.user{background:#e8f4f3}
+.ia-msg.assistant{background:#f6f6f6}
+.ia-input{display:flex;gap:8px;align-items:center;padding:10px;width:800px;max-width:95vw}
+.ia-input textarea{flex:1;min-height:56px}
+.ia-quick{display:flex;gap:8px;flex-wrap:wrap;width:800px;max-width:95vw;padding:8px 12px;border-top:1px solid #eef3f2}
